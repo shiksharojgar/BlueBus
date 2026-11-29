@@ -57,8 +57,8 @@ object BusRouteRepository {
                         fare = document.getString("fare"),
                         isVerified = document.getBoolean("isVerified") == true,
                         source = document.getString("source") ?: "",
-                        lastVerifiedDate = document.getString("lastVerifiedDate")
-                        imageUrl = document.getString("imageUrl")
+                        lastVerifiedDate = document.getString("lastVerifiedDate"),
+imageUrl = document.getString("imageUrl")
                     )
                 }
 
