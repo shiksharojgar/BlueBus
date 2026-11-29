@@ -1171,10 +1171,11 @@ private fun addMenu(
     
 
 card.setOnClickListener {
-    heading.contains("फोटो मैनेजमेंट") -> {
-    openPhotoCategories()
-    }
     when {
+        heading.contains("फोटो मैनेजमेंट") -> {
+            openPhotoCategories()
+        }
+
         heading.contains("Pending") -> {
             openPendingApprovals()
         }
@@ -1193,6 +1194,7 @@ card.setOnClickListener {
         }
     }
 }
+
 
 
 }
