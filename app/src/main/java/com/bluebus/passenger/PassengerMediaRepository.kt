@@ -10,6 +10,14 @@ import com.google.firebase.firestore.FirebaseFirestore
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.TimeUnit
 
+
+data class PassengerMediaItem(
+    val mediaId: String,
+    val title: String,
+    val category: String,
+    val imageUrl: String
+)
+
 object PassengerMediaRepository {
 
     private val db = FirebaseFirestore.getInstance()
@@ -72,4 +80,37 @@ object PassengerMediaRepository {
             }
         }.start()
     }
+
+    
+    fun loadCategoryImages(
+        category: String,
+        onResult: (List<PassengerMediaItem>, String?) -> Unit
+    ) {
+        db.collection("bus_media")
+            .whereEqualTo("category", category)
+            .whereEqualTo("public", true)
+            .get()
+            .addOnSuccessListener { snapshot ->
+
+                val items = snapshot.documents.map { document ->
+                    val mediaId = document.id
+
+                    PassengerMediaItem(
+                        mediaId = mediaId,
+                        title = document.getString("title") ?: "BlueBus फोटो",
+                        category = document.getString("category") ?: category,
+                        imageUrl = "firestore-media://$mediaId"
+                    )
+                }
+
+                onResult(items, null)
+            }
+            .addOnFailureListener { error ->
+                onResult(
+                    emptyList(),
+                    error.localizedMessage ?: "फोटो लोड नहीं हुई।"
+                )
+            }
+    }
+
 }
