@@ -27,7 +27,7 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build Passenger and Admin APKs
-        run: gradle --no-daemon :app:assembleDebug :adminApp:assembleDebug
+        run: gradle --no-daemon --stacktrace :app:assembleDebug :adminApp:assembleDebug
 
       - name: Upload Passenger APK
         uses: actions/upload-artifact@v4
