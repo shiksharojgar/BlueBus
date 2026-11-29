@@ -819,4 +819,14 @@ private fun dp(value: Int): Int {
             sponsoredContainer.addView(errorText, matchWidth())
         }
     }
+
+        override fun onResume() {
+        super.onResume()
+        routeMap?.onResume()
+    }
+
+    override fun onPause() {
+        routeMap?.onPause()
+        super.onPause()
+    }
 }
