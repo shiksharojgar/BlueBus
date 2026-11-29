@@ -556,6 +556,7 @@ private fun showSearchResults(from: String, to: String) {
                 contentContainer.removeAllViews()
 
                 addHeading("🚌 बस खोज परिणाम")
+                addPhotoGallery("bus_search", "🚌 बसों की गैलरी")
 
                 contentContainer.addView(info, matchWidth())
 
