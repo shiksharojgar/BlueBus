@@ -578,6 +578,34 @@ private fun showSearchResults(from: String, to: String) {
                             elevation = 3f
                         }
 
+val photo = ImageView(this).apply {
+    scaleType = ImageView.ScaleType.CENTER_CROP
+    setImageResource(R.drawable.bluebus_bus_photo)
+    adjustViewBounds = true
+}
+
+card.addView(
+    photo,
+    LinearLayout.LayoutParams(
+        ViewGroup.LayoutParams.MATCH_PARENT,
+        dp(180)
+    )
+)
+
+route.imageUrl?.takeIf { it.isNotBlank() }?.let { imageUrl ->
+    PassengerMediaRepository.loadImage(
+        mediaUrl = imageUrl,
+        onSuccess = { bitmap ->
+            photo.setImageBitmap(bitmap)
+        },
+        onError = {
+            photo.visibility = View.GONE
+        }
+    )
+} ?: run {
+    photo.visibility = View.GONE
+}
+
                         fun addLine(value: String, size: Float = 15f) {
                             val textView = TextView(this).apply {
                                 text = value
