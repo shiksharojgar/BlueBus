@@ -14,6 +14,13 @@ import android.widget.TextView
 import android.widget.EditText
 import android.widget.Button
 import android.widget.Toast
+
+import android.content.Intent
+import android.net.Uri
+import android.graphics.Bitmap
+import android.view.View
+import android.widget.ImageView
+
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 
@@ -26,6 +33,19 @@ class MainActivity : Activity() {
 
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val db by lazy { FirebaseFirestore.getInstance() }
+    
+private var selectedPhotoUri: Uri? = null
+private var uploadedPhotoRef: String = ""
+private lateinit var photoPreview: ImageView
+private lateinit var busNameInput: EditText
+private lateinit var operatorInput: EditText
+private lateinit var startInput: EditText
+private lateinit var endInput: EditText
+private lateinit var stopsInput: EditText
+private lateinit var departureInput: EditText
+private lateinit var arrivalInput: EditText
+private lateinit var fareInput: EditText
+    
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -285,7 +305,234 @@ private fun showDashboard() {
         "एडमिन द्वारा किए गए बदलावों का रिकॉर्ड")
 }
 
-        
+ 
+private fun openBusRouteForm() {
+    selectedPhotoUri = null
+    uploadedPhotoRef = ""
+
+    val scroll = ScrollView(this)
+    val form = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(18), dp(18), dp(18), dp(25))
+        setBackgroundColor(light)
+    }
+
+    scroll.addView(form)
+    setContentView(scroll)
+
+    val title = TextView(this).apply {
+        text = "🚌 बस और रूट जोड़ें"
+        textSize = 24f
+        setTextColor(navy)
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    form.addView(title)
+
+    fun addField(hint: String): EditText {
+        val field = EditText(this).apply {
+            this.hint = hint
+            textSize = 16f
+            setSingleLine(true)
+            setPadding(dp(12), dp(10), dp(12), dp(10))
+            background = rounded(Color.WHITE, 10)
+        }
+        val params = LinearLayout.LayoutParams(-1, dp(55))
+        params.setMargins(0, dp(7), 0, dp(7))
+        form.addView(field, params)
+        return field
+    }
+
+    busNameInput = addField("बस का नाम")
+    operatorInput = addField("ऑपरेटर का नाम")
+    startInput = addField("शुरुआती शहर / गाँव")
+    endInput = addField("अंतिम शहर / गाँव")
+
+    stopsInput = addField(
+        "बीच के स्टॉप अल्पविराम से लिखें"
+    )
+
+    departureInput = addField("प्रस्थान समय")
+    arrivalInput = addField("पहुँचने का समय")
+    fareInput = addField("किराया रुपये में")
+
+    val photoTitle = TextView(this).apply {
+        text = "📷 बस की फोटो"
+        textSize = 18f
+        setTextColor(navy)
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(0, dp(15), 0, dp(8))
+    }
+    form.addView(photoTitle)
+
+    photoPreview = ImageView(this).apply {
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        background = rounded(Color.WHITE, 12)
+        setImageResource(android.R.drawable.ic_menu_camera)
+    }
+
+    form.addView(
+        photoPreview,
+        LinearLayout.LayoutParams(-1, dp(190))
+    )
+
+    val choosePhoto = Button(this).apply {
+        text = "गैलरी से फोटो चुनें"
+        isAllCaps = false
+    }
+    form.addView(choosePhoto)
+
+    choosePhoto.setOnClickListener {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+        }
+        startActivityForResult(intent, 501)
+    }
+
+    val saveButton = Button(this).apply {
+        text = "फोटो और बस रूट सेव करें"
+        isAllCaps = false
+    }
+    form.addView(saveButton)
+
+    val backButton = Button(this).apply {
+        text = "← डैशबोर्ड पर वापस जाएँ"
+        isAllCaps = false
+    }
+    form.addView(backButton)
+
+    backButton.setOnClickListener {
+        showDashboard()
+    }
+
+    saveButton.setOnClickListener {
+        val busName = busNameInput.text.toString().trim()
+        val operator = operatorInput.text.toString().trim()
+        val start = startInput.text.toString().trim()
+        val end = endInput.text.toString().trim()
+
+        if (
+            busName.isBlank() ||
+            operator.isBlank() ||
+            start.isBlank() ||
+            end.isBlank()
+        ) {
+            Toast.makeText(
+                this,
+                "बस, ऑपरेटर और दोनों स्थान भरें।",
+                Toast.LENGTH_LONG
+            ).show()
+            return@setOnClickListener
+        }
+
+        saveButton.isEnabled = false
+        saveButton.text = "सेव हो रहा है..."
+
+        fun saveRoute(photoRef: String) {
+            val routeId = db.collection("bus_routes")
+                .document().id
+
+            val stops = mutableListOf<String>()
+            stops.add(start)
+
+            stopsInput.text.toString()
+                .split(",")
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .forEach { stops.add(it) }
+
+            stops.add(end)
+
+            val routeData = hashMapOf<String, Any>(
+                "routeId" to routeId,
+                "busName" to busName,
+                "operatorName" to operator,
+                "startPoint" to start,
+                "endPoint" to end,
+                "stops" to stops,
+                "departureTime" to departureInput.text.toString().trim(),
+                "arrivalTime" to arrivalInput.text.toString().trim(),
+                "fare" to fareInput.text.toString().trim(),
+                "imageUrl" to photoRef,
+                "isVerified" to false,
+                "status" to "pending",
+                "source" to "admin",
+                "lastVerifiedDate" to "",
+                "createdAt" to System.currentTimeMillis()
+            )
+
+            db.collection("bus_routes")
+                .document(routeId)
+                .set(routeData)
+                .addOnSuccessListener {
+                    Toast.makeText(
+                        this,
+                        "बस और रूट सेव हो गया। मंजूरी के बाद प्रकाशित करें।",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    showDashboard()
+                }
+                .addOnFailureListener { error ->
+                    saveButton.isEnabled = true
+                    saveButton.text = "फोटो और बस रूट सेव करें"
+
+                    Toast.makeText(
+                        this,
+                        "सेव नहीं हुआ: ${error.localizedMessage}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+        }
+
+        val photoUri = selectedPhotoUri
+
+        if (photoUri == null) {
+            saveRoute("")
+        } else {
+            AdminMediaRepository.uploadImage(
+                this,
+                photoUri
+            ) { mediaRef, error ->
+                if (mediaRef != null) {
+                    uploadedPhotoRef = mediaRef
+                    saveRoute(mediaRef)
+                } else {
+                    saveButton.isEnabled = true
+                    saveButton.text = "फोटो और बस रूट सेव करें"
+
+                    Toast.makeText(
+                        this,
+                        error ?: "फोटो सेव नहीं हुई।",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+}
+
+override fun onActivityResult(
+    requestCode: Int,
+    resultCode: Int,
+    data: Intent?
+) {
+    super.onActivityResult(requestCode, resultCode, data)
+
+    if (requestCode == 501 && resultCode == RESULT_OK) {
+        val uri = data?.data ?: return
+
+        selectedPhotoUri = uri
+
+        photoPreview.setImageURI(uri)
+
+        Toast.makeText(
+            this,
+            "फोटो चुन ली गई है।",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+}
+       
 
     private fun addSection(
         parent: LinearLayout,
@@ -363,13 +610,22 @@ private fun addMenu(
     params.setMargins(0, 0, 0, dp(13))
     parent.addView(card, params)
 
-    card.setOnClickListener {
+    
+card.setOnClickListener {
+    if (
+        heading.contains("बस") ||
+        heading.contains("रूट")
+    ) {
+        openBusRouteForm()
+    } else {
         Toast.makeText(
             this,
             "$heading का प्रबंधन अगले चरण में जुड़ेगा।",
             Toast.LENGTH_SHORT
         ).show()
     }
+}
+
 }
 
 
