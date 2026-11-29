@@ -15,6 +15,14 @@ import java.io.ByteArrayOutputStream
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
+data class AdminMediaItem(
+    val mediaId: String,
+    val title: String,
+    val category: String,
+    val imageUrl: String,
+    val isPublic: Boolean
+)
+
 object AdminMediaRepository {
 
     private val db = FirebaseFirestore.getInstance()
@@ -25,13 +33,19 @@ object AdminMediaRepository {
 
     private val mainHandler = Handler(Looper.getMainLooper())
 
-    /**
-     * Gallery photo -> Firestore chunks.
-     * Firebase Storage का इस्तेमाल नहीं होता।
-     */
     fun uploadImage(
         context: Context,
         uri: Uri,
+        done: (String?, String?) -> Unit
+    ) {
+        uploadGalleryImage(context, uri, "bus", "बस की फोटो", done)
+    }
+
+    fun uploadGalleryImage(
+        context: Context,
+        uri: Uri,
+        category: String,
+        title: String,
         done: (String?, String?) -> Unit
     ) {
         Thread {
@@ -42,30 +56,24 @@ object AdminMediaRepository {
 
                 val bytes = resolver.openInputStream(uri)?.use {
                     it.readBytes()
-                } ?: throw IllegalArgumentException(
-                    "फोटो पढ़ी नहीं जा सकी।"
-                )
+                } ?: throw IllegalArgumentException("फोटो पढ़ी नहीं जा सकी।")
 
                 if (bytes.isEmpty()) {
                     throw IllegalArgumentException("फोटो खाली है।")
                 }
 
                 if (bytes.size.toLong() > MAX_SIZE) {
-                    throw IllegalArgumentException(
-                        "फोटो 20 MB से बड़ी है। छोटी फोटो चुनें।"
-                    )
+                    throw IllegalArgumentException("फोटो 20 MB से बड़ी है।")
                 }
 
-                val mimeType =
-                    resolver.getType(uri) ?: "image/jpeg"
+                val mimeType = resolver.getType(uri) ?: "image/jpeg"
 
                 if (!mimeType.startsWith("image/")) {
-                    throw IllegalArgumentException(
-                        "कृपया केवल फोटो चुनें।"
-                    )
+                    throw IllegalArgumentException("केवल फोटो चुनें।")
                 }
 
-                var fileName = "bus_photo"
+                var fileName = "bluebus_photo"
+
                 resolver.query(
                     uri,
                     arrayOf(OpenableColumns.DISPLAY_NAME),
@@ -78,20 +86,21 @@ object AdminMediaRepository {
                     }
                 }
 
-                mediaId =
-                    "${System.currentTimeMillis()}_${UUID.randomUUID()}"
+                mediaId = "${System.currentTimeMillis()}_${UUID.randomUUID()}"
 
-                val mediaRef = db.collection(COLLECTION)
-                    .document(mediaId)
+                val mediaRef = db.collection(COLLECTION).document(mediaId)
 
                 Tasks.await(
                     mediaRef.set(
                         mapOf(
                             "mediaId" to mediaId,
                             "fileName" to fileName,
+                            "title" to title,
+                            "category" to category,
                             "mimeType" to mimeType,
                             "size" to bytes.size.toLong(),
-                            "folder" to "bus_images",
+                            "folder" to category,
+                            "public" to false,
                             "createdAt" to System.currentTimeMillis()
                         )
                     ),
@@ -103,11 +112,7 @@ object AdminMediaRepository {
                 var index = 0
 
                 while (offset < bytes.size) {
-                    val end = minOf(
-                        offset + CHUNK_SIZE,
-                        bytes.size
-                    )
-
+                    val end = minOf(offset + CHUNK_SIZE, bytes.size)
                     val chunk = bytes.copyOfRange(offset, end)
 
                     Tasks.await(
@@ -128,31 +133,21 @@ object AdminMediaRepository {
                 }
 
                 mainHandler.post {
-                    done(
-                        "firestore-media://$mediaId",
-                        null
-                    )
+                    done("firestore-media://$mediaId", null)
                 }
 
             } catch (error: Exception) {
-
                 if (mediaId.isNotBlank()) {
                     deleteMedia(mediaId) { }
                 }
 
                 mainHandler.post {
-                    done(
-                        null,
-                        error.message ?: "फोटो सेव नहीं हो सकी।"
-                    )
+                    done(null, error.localizedMessage ?: "फोटो सेव नहीं हुई।")
                 }
             }
         }.start()
     }
 
-    /**
-     * Firestore chunks से Bitmap तैयार करें।
-     */
     fun loadImage(
         mediaUrl: String,
         done: (Bitmap?, String?) -> Unit
@@ -160,14 +155,10 @@ object AdminMediaRepository {
         Thread {
             try {
                 if (!mediaUrl.startsWith("firestore-media://")) {
-                    throw IllegalArgumentException(
-                        "फोटो रेफरेंस सही नहीं है।"
-                    )
+                    throw IllegalArgumentException("फोटो रेफरेंस सही नहीं है।")
                 }
 
-                val mediaId = mediaUrl.removePrefix(
-                    "firestore-media://"
-                )
+                val mediaId = getMediaId(mediaUrl)
 
                 val chunks = Tasks.await(
                     db.collection(COLLECTION)
@@ -183,56 +174,76 @@ object AdminMediaRepository {
 
                 chunks.documents.forEach { document ->
                     val data = document.getBlob("data")?.toBytes()
-                        ?: throw IllegalStateException(
-                            "फोटो का हिस्सा नहीं मिला।"
-                        )
-
+                        ?: throw IllegalStateException("फोटो का हिस्सा नहीं मिला।")
                     output.write(data)
                 }
 
-                val imageBytes = output.toByteArray()
-
-                if (imageBytes.isEmpty()) {
-                    throw IllegalStateException("फोटो खाली है।")
-                }
+                val bytes = output.toByteArray()
 
                 val bitmap = BitmapFactory.decodeByteArray(
-                    imageBytes,
-                    0,
-                    imageBytes.size
-                ) ?: throw IllegalStateException(
-                    "फोटो खुल नहीं सकी।"
-                )
+                    bytes, 0, bytes.size
+                ) ?: throw IllegalStateException("फोटो खुल नहीं सकी।")
 
-                mainHandler.post {
-                    done(bitmap, null)
-                }
+                mainHandler.post { done(bitmap, null) }
 
             } catch (error: Exception) {
                 mainHandler.post {
-                    done(
-                        null,
-                        error.message ?: "फोटो लोड नहीं हुई।"
-                    )
+                    done(null, error.localizedMessage ?: "फोटो लोड नहीं हुई।")
                 }
             }
         }.start()
     }
 
-    /**
-     * फोटो के सभी chunks और metadata हटाएँ।
-     */
+    fun loadCategory(
+        category: String,
+        done: (List<AdminMediaItem>, String?) -> Unit
+    ) {
+        db.collection(COLLECTION)
+            .whereEqualTo("category", category)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                val items = snapshot.documents.map { doc ->
+                    AdminMediaItem(
+                        mediaId = doc.id,
+                        title = doc.getString("title") ?: doc.getString("fileName") ?: "",
+                        category = doc.getString("category") ?: "",
+                        imageUrl = "firestore-media://${doc.id}",
+                        isPublic = doc.getBoolean("public") == true
+                    )
+                }.sortedByDescending { item ->
+                    snapshot.documents.firstOrNull {
+                        it.id == item.mediaId
+                    }?.getLong("createdAt") ?: 0L
+                }
+
+                done(items, null)
+            }
+            .addOnFailureListener { error ->
+                done(emptyList(), error.localizedMessage ?: "फोटो सूची नहीं खुली।")
+            }
+    }
+
+    fun setPublic(
+        mediaId: String,
+        isPublic: Boolean,
+        done: (Boolean) -> Unit
+    ) {
+        db.collection(COLLECTION)
+            .document(mediaId)
+            .update("public", isPublic)
+            .addOnSuccessListener { done(true) }
+            .addOnFailureListener { done(false) }
+    }
+
     fun deleteMedia(
         mediaId: String,
         done: (Boolean) -> Unit
     ) {
-        val mediaRef = db.collection(COLLECTION)
-            .document(mediaId)
+        val mediaRef = db.collection(COLLECTION).document(mediaId)
 
         mediaRef.collection("chunks")
             .get()
             .addOnSuccessListener { snapshot ->
-
                 val batch = db.batch()
 
                 snapshot.documents.forEach {
@@ -242,21 +253,12 @@ object AdminMediaRepository {
                 batch.delete(mediaRef)
 
                 batch.commit()
-                    .addOnSuccessListener {
-                        done(true)
-                    }
-                    .addOnFailureListener {
-                        done(false)
-                    }
+                    .addOnSuccessListener { done(true) }
+                    .addOnFailureListener { done(false) }
             }
-            .addOnFailureListener {
-                done(false)
-            }
+            .addOnFailureListener { done(false) }
     }
 
-    /**
-     * firestore-media://... से Media ID निकालें।
-     */
     fun getMediaId(mediaUrl: String): String {
         return mediaUrl.removePrefix("firestore-media://")
     }
