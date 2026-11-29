@@ -58,6 +58,7 @@ object BusRouteRepository {
                         isVerified = document.getBoolean("isVerified") == true,
                         source = document.getString("source") ?: "",
                         lastVerifiedDate = document.getString("lastVerifiedDate")
+                        imageUrl = document.getString("imageUrl")
                     )
                 }
 
