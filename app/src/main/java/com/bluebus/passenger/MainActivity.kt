@@ -318,6 +318,7 @@ private fun renderPage(name: String) {
         "Home" -> createHomePage()
         "Bus Search" -> createSearchPage()
         "View Route" -> createRoutePage()
+        "Bus Stop" -> createBusStopPage()
         else -> showInfoPage(
             name,
             "इस पेज की जानकारी जल्द उपलब्ध होगी।"
@@ -767,6 +768,26 @@ private fun createRoutePage() {
         showPage("Home")
     }
     contentContainer.addView(backButton, matchWidth())
+}
+
+
+private fun createBusStopPage() {
+    addHeading("📍 बस स्टॉप की जानकारी")
+
+    val info = TextView(this).apply {
+        text = "बस स्टैंड, बस स्टॉप और यात्रियों के चढ़ने-उतरने के स्थानों की फोटो यहाँ देखें।"
+        textSize = 15f
+        setTextColor(darkBlue)
+        setPadding(12, 12, 12, 12)
+        background = roundedBackground(Color.WHITE, 12)
+    }
+
+    contentContainer.addView(info, matchWidth())
+
+    addPhotoGallery(
+        "bus_stop",
+        "📍 बस स्टॉप और बस स्टैंड की फोटो"
+    )
 }
 
 // समय-सारणी की एक पंक्ति
