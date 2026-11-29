@@ -13,5 +13,6 @@ data class BusRoute(
     val fare: String?,
     val isVerified: Boolean,
     val source: String,
-    val lastVerifiedDate: String?
+    val lastVerifiedDate: String?,
+    val imageUrl: String? = null
 )
