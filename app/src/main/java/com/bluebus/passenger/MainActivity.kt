@@ -961,77 +961,97 @@ private fun dp(value: Int): Int {
 
     
     // Firestore से प्रकाशित कैटेगरी फोटो दिखाना
-    private fun addPhotoGallery(
-        category: String,
-        heading: String
-    ) {
-        addHeading(heading)
+    
+private fun addPhotoGallery(
+    category: String,
+    heading: String
+) {
+    val galleryContainer = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+    }
 
-        val loading = TextView(this).apply {
-            text = "फोटो लोड हो रही हैं..."
-            textSize = 14f
-            setTextColor(Color.GRAY)
-            setPadding(10, 12, 10, 12)
-        }
+    contentContainer.addView(galleryContainer, matchWidth())
 
-        contentContainer.addView(loading, matchWidth())
+    val title = TextView(this).apply {
+        text = heading
+        textSize = 19f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(darkBlue)
+        setPadding(4, 18, 4, 10)
+    }
+    galleryContainer.addView(title)
 
-        PassengerMediaRepository.loadCategoryImages(category) { items, error ->
-            runOnUiThread {
-                contentContainer.removeView(loading)
+    val loading = TextView(this).apply {
+        text = "फोटो लोड हो रही हैं..."
+        textSize = 14f
+        setTextColor(Color.GRAY)
+        setPadding(10, 12, 10, 12)
+    }
+    galleryContainer.addView(loading)
 
-                if (error != null) {
-                    return@runOnUiThread
+    PassengerMediaRepository.loadCategoryImages(category) { items, error ->
+        runOnUiThread {
+            galleryContainer.removeView(loading)
+
+            if (error != null || items.isEmpty()) {
+                val empty = TextView(this).apply {
+                    text = if (error != null) {
+                        "फोटो अभी लोड नहीं हो सकीं।"
+                    } else {
+                        "अभी कोई फोटो प्रकाशित नहीं है।"
+                    }
+                    setTextColor(Color.GRAY)
+                    setPadding(10, 12, 10, 12)
+                }
+                galleryContainer.addView(empty)
+                return@runOnUiThread
+            }
+
+            items.forEach { item ->
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    background = roundedBackground(Color.WHITE, 14)
+                    elevation = dp(3).toFloat()
                 }
 
-                items.forEach { item ->
-                    val card = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        setPadding(dp(10), dp(10), dp(10), dp(10))
-                        background = roundedBackground(Color.WHITE, 14)
-                        elevation = dp(3).toFloat()
-                    }
-
-                    val photo = ImageView(this).apply {
-                        scaleType = ImageView.ScaleType.CENTER_CROP
-                        adjustViewBounds = true
-                    }
-
-                    card.addView(
-                        photo,
-                        LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            dp(180)
-                        )
-                    )
-
-                    val title = TextView(this).apply {
-                        text = item.title
-                        textSize = 16f
-                        typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(darkBlue)
-                        setPadding(dp(5), dp(9), dp(5), dp(5))
-                    }
-
-                    card.addView(title)
-
-                    val params = matchWidth()
-                    params.setMargins(0, dp(6), 0, dp(10))
-                    contentContainer.addView(card, params)
-
-                    PassengerMediaRepository.loadImage(
-                        item.imageUrl,
-                        onSuccess = { bitmap ->
-                            photo.setImageBitmap(bitmap)
-                        },
-                        onError = {
-                            card.visibility = View.GONE
-                        }
-                    )
+                val photo = ImageView(this).apply {
+                    scaleType = ImageView.ScaleType.CENTER_CROP
                 }
+
+                card.addView(
+                    photo,
+                    LinearLayout.LayoutParams(-1, dp(180))
+                )
+
+                val name = TextView(this).apply {
+                    text = item.title
+                    textSize = 16f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(darkBlue)
+                    setPadding(dp(5), dp(9), dp(5), dp(5))
+                }
+
+                card.addView(name)
+
+                val params = matchWidth()
+                params.setMargins(0, dp(6), 0, dp(10))
+                galleryContainer.addView(card, params)
+
+                PassengerMediaRepository.loadImage(
+                    item.imageUrl,
+                    onSuccess = { bitmap ->
+                        photo.setImageBitmap(bitmap)
+                    },
+                    onError = {
+                        card.visibility = View.GONE
+                    }
+                )
             }
         }
     }
+}
+
 
     // Sponsored Ads लोड करना
     private fun loadSponsoredAds() {
