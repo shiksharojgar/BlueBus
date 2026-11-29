@@ -647,6 +647,41 @@ private fun openPhotoManager(
     }
     main.addView(back)
     back.setOnClickListener { openPhotoCategories() }
+    
+    fun formatPhotoSize(bytes: Long): String {
+        return when {
+            bytes >= 1024L * 1024L ->
+                String.format("%.2f MB", bytes / (1024.0 * 1024.0))
+            bytes >= 1024L ->
+                String.format("%.2f KB", bytes / 1024.0)
+            else -> "$bytes Bytes"
+        }
+    }
+
+    val storageInfo = TextView(this).apply {
+        text = "📊 फोटो स्टोरेज की जानकारी लोड हो रही है..."
+        textSize = 16f
+        setTextColor(navy)
+        setPadding(dp(14), dp(14), dp(14), dp(14))
+        background = rounded(Color.WHITE, 12)
+    }
+
+    val storageParams = LinearLayout.LayoutParams(-1, -2)
+    storageParams.setMargins(0, dp(12), 0, dp(12))
+    main.addView(storageInfo, storageParams)
+
+    AdminMediaRepository.loadStorageUsage { totalBytes, photoCount, error ->
+        storageInfo.text = if (error != null) {
+            "स्टोरेज जानकारी नहीं मिली: $error"
+        } else {
+            """
+            📊 BlueBus फोटो स्टोरेज
+            कुल फोटो: $photoCount
+            कुल उपयोग: ${formatPhotoSize(totalBytes)}
+            """.trimIndent()
+        }
+    }
+
 
     photoManagerTitleInput = EditText(this).apply {
         hint = "फोटो का नाम / विवरण लिखें"
@@ -875,7 +910,25 @@ private fun openPhotoManager(
             delete.setOnClickListener {
                 delete.isEnabled = false
 
-                AdminMediaRepository.deleteMedia(item.mediaId) { success ->
+                
+                AdminMediaRepository.deleteMediaWithReport(item.mediaId) { success, freedBytes ->
+                    if (success) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "फोटो डिलीट हुई। खाली हुई जगह: ${formatPhotoSize(freedBytes)}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        openPhotoManager(category, label)
+                    } else {
+                        delete.isEnabled = true
+                        Toast.makeText(
+                            this@MainActivity,
+                            "फोटो डिलीट नहीं हुई।",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+
                     if (success) {
                         Toast.makeText(
                             this@MainActivity,
