@@ -46,6 +46,13 @@ private lateinit var departureInput: EditText
 private lateinit var arrivalInput: EditText
 private lateinit var fareInput: EditText
     
+private var photoManagerSelectedUri: Uri? = null
+private var photoManagerCategory: String = ""
+private var photoManagerLabel: String = ""
+private lateinit var photoManagerPreview: ImageView
+private lateinit var photoManagerTitleInput: EditText
+    
+    
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -303,6 +310,10 @@ private fun showDashboard() {
 
     addMenu(main, "📊  Audit Log",
         "एडमिन द्वारा किए गए बदलावों का रिकॉर्ड")
+    addSection(main, "🖼️ फोटो प्रबंधन")
+
+addMenu(main, "🖼️ फोटो मैनेजमेंट",
+    "सातों जगह की फोटो जोड़ें, प्रकाशित करें और हटाएँ")
 }
 
  
@@ -511,6 +522,7 @@ private fun openBusRouteForm() {
     }
 }
 
+
 override fun onActivityResult(
     requestCode: Int,
     resultCode: Int,
@@ -518,21 +530,377 @@ override fun onActivityResult(
 ) {
     super.onActivityResult(requestCode, resultCode, data)
 
-    if (requestCode == 501 && resultCode == RESULT_OK) {
-        val uri = data?.data ?: return
+    if (resultCode != RESULT_OK) return
 
-        selectedPhotoUri = uri
+    val uri = data?.data ?: return
 
-        photoPreview.setImageURI(uri)
+    when (requestCode) {
+        501 -> {
+            selectedPhotoUri = uri
+            photoPreview.setImageURI(uri)
 
-        Toast.makeText(
-            this,
-            "फोटो चुन ली गई है।",
-            Toast.LENGTH_SHORT
-        ).show()
+            Toast.makeText(
+                this,
+                "बस की फोटो चुन ली गई।",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        502 -> {
+            photoManagerSelectedUri = uri
+            photoManagerPreview.setImageURI(uri)
+
+            Toast.makeText(
+                this,
+                "फोटो चुन ली गई। अब अपलोड करें।",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 }
-       
+
+   
+private fun openPhotoCategories() {
+    val scroll = ScrollView(this)
+    val main = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(18), dp(16), dp(25))
+        setBackgroundColor(light)
+    }
+
+    scroll.addView(main)
+    setContentView(scroll)
+
+    val title = TextView(this).apply {
+        text = "🖼️ BlueBus फोटो मैनेजमेंट"
+        textSize = 24f
+        setTextColor(navy)
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    main.addView(title)
+
+    val back = Button(this).apply {
+        text = "← Dashboard"
+        isAllCaps = false
+    }
+    main.addView(back)
+    back.setOnClickListener { showDashboard() }
+
+    val categories = listOf(
+        Triple("home", "🏠 होम पेज बैनर", "होम पेज की मुख्य फोटो"),
+        Triple("bus_search", "🚌 बस सर्च फोटो", "सर्च रिजल्ट में बस की फोटो"),
+        Triple("route", "🗺️ बस रूट फोटो", "रूट और रास्ते की फोटो"),
+        Triple("bus_stop", "📍 बस स्टॉप फोटो", "बस स्टैंड और स्टॉप की फोटो"),
+        Triple("city", "🌆 शहर और पर्यटन स्थल", "शहर, गाँव और पर्यटन स्थल"),
+        Triple("facility", "💺 बस की सुविधाएँ", "सीट, AC और बस इंटीरियर"),
+        Triple("sponsored", "⭐ प्रायोजित बस फोटो", "स्पॉन्सर्ड बस और विज्ञापन")
+    )
+
+    categories.forEach { item ->
+        val button = Button(this).apply {
+            text = "${item.second}\n${item.third}"
+            isAllCaps = false
+            textSize = 16f
+            setTextColor(Color.WHITE)
+            background = rounded(blue, 12)
+        }
+
+        val params = LinearLayout.LayoutParams(-1, dp(72))
+        params.setMargins(0, dp(8), 0, dp(8))
+        main.addView(button, params)
+
+        button.setOnClickListener {
+            openPhotoManager(item.first, item.second)
+        }
+    }
+}
+
+private fun openPhotoManager(
+    category: String,
+    label: String
+) {
+    photoManagerCategory = category
+    photoManagerLabel = label
+    photoManagerSelectedUri = null
+
+    val scroll = ScrollView(this)
+    val main = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(18), dp(16), dp(25))
+        setBackgroundColor(light)
+    }
+
+    scroll.addView(main)
+    setContentView(scroll)
+
+    val title = TextView(this).apply {
+        text = label
+        textSize = 23f
+        setTextColor(navy)
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    main.addView(title)
+
+    val back = Button(this).apply {
+        text = "← फोटो कैटेगरी पर वापस जाएँ"
+        isAllCaps = false
+    }
+    main.addView(back)
+    back.setOnClickListener { openPhotoCategories() }
+
+    photoManagerTitleInput = EditText(this).apply {
+        hint = "फोटो का नाम / विवरण लिखें"
+        textSize = 16f
+        setSingleLine(true)
+        background = rounded(Color.WHITE, 10)
+        setPadding(dp(12), dp(10), dp(12), dp(10))
+    }
+    main.addView(
+        photoManagerTitleInput,
+        LinearLayout.LayoutParams(-1, dp(55))
+    )
+
+    photoManagerPreview = ImageView(this).apply {
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        background = rounded(Color.WHITE, 12)
+        setImageResource(android.R.drawable.ic_menu_camera)
+    }
+
+    main.addView(
+        photoManagerPreview,
+        LinearLayout.LayoutParams(-1, dp(190))
+    )
+
+    val choose = Button(this).apply {
+        text = "📷 गैलरी से फोटो चुनें"
+        isAllCaps = false
+    }
+    main.addView(choose)
+
+    choose.setOnClickListener {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "image/*"
+        }
+        startActivityForResult(intent, 502)
+    }
+
+    val upload = Button(this).apply {
+        text = "⬆️ फोटो अपलोड करें"
+        isAllCaps = false
+    }
+    main.addView(upload)
+
+    upload.setOnClickListener {
+        val uri = photoManagerSelectedUri
+
+        if (uri == null) {
+            Toast.makeText(
+                this,
+                "पहले गैलरी से फोटो चुनें।",
+                Toast.LENGTH_SHORT
+            ).show()
+            return@setOnClickListener
+        }
+
+        val photoTitle = photoManagerTitleInput.text.toString().trim()
+
+        if (photoTitle.isBlank()) {
+            Toast.makeText(
+                this,
+                "फोटो का नाम लिखें।",
+                Toast.LENGTH_SHORT
+            ).show()
+            return@setOnClickListener
+        }
+
+        upload.isEnabled = false
+        upload.text = "फोटो अपलोड हो रही है..."
+
+        AdminMediaRepository.uploadGalleryImage(
+            this,
+            uri,
+            category,
+            photoTitle
+        ) { mediaRef, error ->
+
+            upload.isEnabled = true
+            upload.text = "⬆️ फोटो अपलोड करें"
+
+            if (mediaRef != null) {
+                photoManagerSelectedUri = null
+                photoManagerTitleInput.setText("")
+                photoManagerPreview.setImageResource(
+                    android.R.drawable.ic_menu_camera
+                )
+
+                Toast.makeText(
+                    this,
+                    "फोटो अपलोड हो गई। अब प्रकाशित करें।",
+                    Toast.LENGTH_LONG
+                ).show()
+
+                openPhotoManager(category, label)
+
+            } else {
+                Toast.makeText(
+                    this,
+                    error ?: "फोटो अपलोड नहीं हुई।",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    val listTitle = TextView(this).apply {
+        text = "📚 इस कैटेगरी की फोटो"
+        textSize = 20f
+        setTextColor(navy)
+        typeface = Typeface.DEFAULT_BOLD
+        setPadding(0, dp(22), 0, dp(8))
+    }
+    main.addView(listTitle)
+
+    val loading = TextView(this).apply {
+        text = "फोटो लोड हो रही हैं..."
+        setTextColor(dark)
+    }
+    main.addView(loading)
+
+    AdminMediaRepository.loadCategory(category) { items, error ->
+        main.removeView(loading)
+
+        if (error != null) {
+            val errorText = TextView(this).apply {
+                text = error
+                setTextColor(Color.RED)
+            }
+            main.addView(errorText)
+            return@loadCategory
+        }
+
+        if (items.isEmpty()) {
+            val empty = TextView(this).apply {
+                text = "इस कैटेगरी में अभी कोई फोटो नहीं है।"
+                setTextColor(dark)
+                setPadding(0, dp(12), 0, dp(12))
+            }
+            main.addView(empty)
+        }
+
+        items.forEach { item ->
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(12), dp(12), dp(12), dp(12))
+                background = rounded(Color.WHITE, 12)
+                elevation = dp(2).toFloat()
+            }
+
+            val photo = ImageView(this).apply {
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+
+            card.addView(
+                photo,
+                LinearLayout.LayoutParams(-1, dp(170))
+            )
+
+            AdminMediaRepository.loadImage(item.imageUrl) { bitmap, _ ->
+                if (bitmap != null) {
+                    photo.setImageBitmap(bitmap)
+                }
+            }
+
+            val name = TextView(this).apply {
+                text = item.title
+                textSize = 17f
+                setTextColor(navy)
+                typeface = Typeface.DEFAULT_BOLD
+                setPadding(0, dp(8), 0, dp(5))
+            }
+            card.addView(name)
+
+            val status = TextView(this).apply {
+                text = if (item.isPublic) {
+                    "स्थिति: प्रकाशित"
+                } else {
+                    "स्थिति: निजी / अप्रकाशित"
+                }
+                textSize = 14f
+                setTextColor(dark)
+            }
+            card.addView(status)
+
+            val publish = Button(this).apply {
+                text = if (item.isPublic) {
+                    "अप्रकाशित करें"
+                } else {
+                    "✓ प्रकाशित करें"
+                }
+                isAllCaps = false
+            }
+            card.addView(publish)
+
+            publish.setOnClickListener {
+                publish.isEnabled = false
+
+                AdminMediaRepository.setPublic(
+                    item.mediaId,
+                    !item.isPublic
+                ) { success ->
+                    if (success) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "फोटो की स्थिति बदल गई।",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        openPhotoManager(category, label)
+                    } else {
+                        publish.isEnabled = true
+                        Toast.makeText(
+                            this@MainActivity,
+                            "स्थिति अपडेट नहीं हुई।",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+
+            val delete = Button(this).apply {
+                text = "🗑️ फोटो डिलीट करें"
+                isAllCaps = false
+            }
+            card.addView(delete)
+
+            delete.setOnClickListener {
+                delete.isEnabled = false
+
+                AdminMediaRepository.deleteMedia(item.mediaId) { success ->
+                    if (success) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "फोटो और उसके chunks डिलीट हो गए।",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        openPhotoManager(category, label)
+                    } else {
+                        delete.isEnabled = true
+                        Toast.makeText(
+                            this@MainActivity,
+                            "फोटो डिलीट नहीं हुई।",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+
+            val params = LinearLayout.LayoutParams(-1, -2)
+            params.setMargins(0, dp(10), 0, dp(10))
+            main.addView(card, params)
+        }
+    }
+}
+    
 
 private fun openPendingApprovals() {
     val scroll = ScrollView(this)
@@ -803,6 +1171,9 @@ private fun addMenu(
     
 
 card.setOnClickListener {
+    heading.contains("फोटो मैनेजमेंट") -> {
+    openPhotoCategories()
+    }
     when {
         heading.contains("Pending") -> {
             openPendingApprovals()
