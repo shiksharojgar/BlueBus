@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "BlueBus"
-include(":app")
+include(":app", ":adminApp")
