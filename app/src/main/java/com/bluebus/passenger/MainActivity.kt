@@ -709,6 +709,7 @@ private fun createRoutePage() {
             dp(280)
         )
     )
+    addPhotoGallery("route", "🗺️ बस रूट की फोटो")
 
     val mapNote = TextView(this).apply {
         text = "📍 मैप पर शहरों के स्थान देखें। वास्तविक बस मार्ग की लाइन और स्टॉप के लिए सत्यापित रूट डेटा जोड़ा जाएगा।"
