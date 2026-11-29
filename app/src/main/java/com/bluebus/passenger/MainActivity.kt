@@ -320,6 +320,7 @@ private fun renderPage(name: String) {
         "View Route" -> createRoutePage()
         "Bus Stop" -> createBusStopPage()
         "City Photos" -> createCityPhotosPage()
+        "Facilities" -> createFacilitiesPage()
         else -> showInfoPage(
             name,
             "इस पेज की जानकारी जल्द उपलब्ध होगी।"
@@ -814,6 +815,25 @@ private fun createCityPhotosPage() {
     addPhotoGallery(
         "city",
         "🌄 शहर और पर्यटन स्थल की फोटो"
+    )
+}
+
+private fun createFacilitiesPage() {
+    addHeading("💺 बस की सुविधाएँ")
+
+    val info = TextView(this).apply {
+        text = "बस की सीटें, AC, चार्जिंग पॉइंट, आरामदायक इंटीरियर और अन्य सुविधाओं की फोटो देखें।"
+        textSize = 15f
+        setTextColor(darkBlue)
+        setPadding(12, 12, 12, 12)
+        background = roundedBackground(Color.WHITE, 12)
+    }
+
+    contentContainer.addView(info, matchWidth())
+
+    addPhotoGallery(
+        "facility",
+        "💺 बस की सुविधाओं की फोटो"
     )
 }
 
