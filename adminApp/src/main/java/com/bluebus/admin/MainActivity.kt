@@ -534,6 +534,196 @@ override fun onActivityResult(
 }
        
 
+private fun openPendingApprovals() {
+    val scroll = ScrollView(this)
+    scroll.setBackgroundColor(light)
+
+    val main = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(16), dp(18), dp(16), dp(25))
+    }
+
+    scroll.addView(main)
+    setContentView(scroll)
+
+    val title = TextView(this).apply {
+        text = "✅ Pending Approvals"
+        textSize = 24f
+        setTextColor(navy)
+        typeface = Typeface.DEFAULT_BOLD
+    }
+    main.addView(title)
+
+    val back = Button(this).apply {
+        text = "← डैशबोर्ड पर वापस जाएँ"
+        isAllCaps = false
+    }
+    main.addView(back)
+    back.setOnClickListener { showDashboard() }
+
+    val loading = TextView(this).apply {
+        text = "लंबित बस और रूट लोड हो रहे हैं..."
+        textSize = 16f
+        setTextColor(dark)
+        setPadding(0, dp(18), 0, dp(12))
+    }
+    main.addView(loading)
+
+    db.collection("bus_routes")
+        .whereEqualTo("status", "pending")
+        .get()
+        .addOnSuccessListener { snapshot ->
+
+            main.removeView(loading)
+
+            if (snapshot.isEmpty) {
+                val empty = TextView(this).apply {
+                    text = "अभी कोई Pending बस या रूट नहीं है।"
+                    textSize = 17f
+                    setTextColor(dark)
+                    setPadding(0, dp(25), 0, dp(15))
+                }
+                main.addView(empty)
+                return@addOnSuccessListener
+            }
+
+            snapshot.documents.forEach { document ->
+
+                val busName = document.getString("busName") ?: "बस का नाम नहीं"
+                val operator = document.getString("operatorName") ?: ""
+                val start = document.getString("startPoint") ?: ""
+                val end = document.getString("endPoint") ?: ""
+                val departure = document.getString("departureTime") ?: ""
+                val arrival = document.getString("arrivalTime") ?: ""
+                val fare = document.getString("fare") ?: ""
+                val imageUrl = document.getString("imageUrl") ?: ""
+
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(15), dp(15), dp(15), dp(15))
+                    background = rounded(Color.WHITE, 14)
+                    elevation = dp(3).toFloat()
+                }
+
+                val details = TextView(this).apply {
+                    text = """
+                        🚌 $busName
+                        ऑपरेटर: $operator
+                        रास्ता: $start → $end
+                        प्रस्थान: $departure
+                        पहुँचने का समय: $arrival
+                        किराया: ₹$fare
+                        फोटो: ${if (imageUrl.isBlank()) "नहीं जोड़ी गई" else "जोड़ी गई"}
+                    """.trimIndent()
+                    textSize = 16f
+                    setTextColor(dark)
+                }
+                card.addView(details)
+
+                val approve = Button(this).apply {
+                    text = "✓ मंजूर करें और प्रकाशित करें"
+                    isAllCaps = false
+                    setTextColor(Color.WHITE)
+                    background = rounded(Color.rgb(20, 135, 75), 10)
+                }
+                card.addView(approve)
+
+                val reject = Button(this).apply {
+                    text = "✕ अस्वीकार करें"
+                    isAllCaps = false
+                    setTextColor(Color.WHITE)
+                    background = rounded(Color.rgb(190, 45, 55), 10)
+                }
+                card.addView(reject)
+
+                approve.setOnClickListener {
+                    approve.isEnabled = false
+                    reject.isEnabled = false
+                    approve.text = "प्रकाशित हो रहा है..."
+
+                    val batch = db.batch()
+                    val routeRef = document.reference
+
+                    batch.update(
+                        routeRef,
+                        mapOf(
+                            "status" to "approved",
+                            "isVerified" to true,
+                            "approvedAt" to System.currentTimeMillis()
+                        )
+                    )
+
+                    if (imageUrl.startsWith("firestore-media://")) {
+                        val mediaId = AdminMediaRepository.getMediaId(imageUrl)
+                        val mediaRef = db.collection("bus_media")
+                            .document(mediaId)
+
+                        batch.update(
+                            mediaRef,
+                            mapOf("public" to true)
+                        )
+                    }
+
+                    batch.commit()
+                        .addOnSuccessListener {
+                            Toast.makeText(
+                                this,
+                                "बस और रूट प्रकाशित हो गया।",
+                                Toast.LENGTH_LONG
+                            ).show()
+                            openPendingApprovals()
+                        }
+                        .addOnFailureListener { error ->
+                            approve.isEnabled = true
+                            reject.isEnabled = true
+                            approve.text = "✓ मंजूर करें और प्रकाशित करें"
+
+                            Toast.makeText(
+                                this,
+                                "प्रकाशित नहीं हुआ: ${error.localizedMessage}",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
+                }
+
+                reject.setOnClickListener {
+                    reject.isEnabled = false
+                    approve.isEnabled = false
+
+                    document.reference.update(
+                        mapOf(
+                            "status" to "rejected",
+                            "isVerified" to false
+                        )
+                    ).addOnSuccessListener {
+                        Toast.makeText(
+                            this,
+                            "रूट अस्वीकार कर दिया गया।",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        openPendingApprovals()
+                    }.addOnFailureListener { error ->
+                        reject.isEnabled = true
+                        approve.isEnabled = true
+
+                        Toast.makeText(
+                            this,
+                            "बदलाव नहीं हुआ: ${error.localizedMessage}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+
+                val params = LinearLayout.LayoutParams(-1, -2)
+                params.setMargins(0, 0, 0, dp(16))
+                main.addView(card, params)
+            }
+        }
+        .addOnFailureListener { error ->
+            loading.text = "डेटा लोड नहीं हुआ: ${error.localizedMessage}"
+        }
+}
+
     private fun addSection(
         parent: LinearLayout,
         heading: String
@@ -611,20 +801,28 @@ private fun addMenu(
     parent.addView(card, params)
 
     
+
 card.setOnClickListener {
-    if (
+    when {
+        heading.contains("Pending") -> {
+            openPendingApprovals()
+        }
+
         heading.contains("बस") ||
-        heading.contains("रूट")
-    ) {
-        openBusRouteForm()
-    } else {
-        Toast.makeText(
-            this,
-            "$heading का प्रबंधन अगले चरण में जुड़ेगा।",
-            Toast.LENGTH_SHORT
-        ).show()
+        heading.contains("रूट") -> {
+            openBusRouteForm()
+        }
+
+        else -> {
+            Toast.makeText(
+                this,
+                "$heading का प्रबंधन अगले चरण में जुड़ेगा।",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 }
+
 
 }
 
