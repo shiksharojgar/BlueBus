@@ -1,5 +1,11 @@
 package com.bluebus.passenger
 
+import org.osmdroid.config.Configuration
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.util.GeoPoint
+import org.osmdroid.views.MapView
+import org.osmdroid.views.overlay.Marker
+
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -31,9 +37,11 @@ class MainActivity : Activity() {
     private lateinit var scrollView: ScrollView
 
     private val bottomItems = mutableMapOf<String, TextView>()
+    private var routeMap: MapView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Configuration.getInstance().userAgentValue = packageName
 
         window.statusBarColor = darkBlue
         window.navigationBarColor = darkBlue
@@ -511,39 +519,92 @@ banner.addView(
         contentContainer.addView(result, matchWidth())
     }
 
-    
-    // तीसरी स्क्रीन: Route Page
+
+// तीसरी स्क्रीन: Route Page
 private fun createRoutePage() {
     addHeading("🛣️ बस रूट की जानकारी")
 
-    // तीसरी फोटो: BlueBus Route Banner
-    val routeBanner = ImageView(this).apply {
-    setImageResource(R.drawable.bluebus_route_banner)
-    scaleType = ImageView.ScaleType.FIT_CENTER
-    adjustViewBounds = true
-    setBackgroundColor(Color.WHITE)
-    visibility = View.VISIBLE
-}
-
-contentContainer.addView(
-    routeBanner,
-    LinearLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        220
-    )
-)
-
     addHeading("भोपाल → इंदौर")
 
-    addRouteDetail("🚌 बस का नाम", "BlueBus Express")
-    addRouteDetail("📍 शुरुआती स्थान", "भोपाल")
-    addRouteDetail("🏁 गंतव्य स्थान", "इंदौर")
-    addRouteDetail("🕒 प्रस्थान समय", "सुबह 08:00 बजे")
-    addRouteDetail("🕒 आगमन समय", "दोपहर 02:00 बजे")
-    addRouteDetail("💰 अनुमानित किराया", "₹350")
+    // OpenStreetMap
+    val map = MapView(this)
+    routeMap = map
+
+    map.setTileSource(TileSourceFactory.MAPNIK)
+    map.setMultiTouchControls(true)
+
+    // भोपाल और इंदौर के बीच का मैप
+    val bhopal = GeoPoint(23.2599, 77.4126)
+    val indore = GeoPoint(22.7196, 75.8577)
+
+    map.controller.setZoom(8.0)
+    map.controller.setCenter(
+        GeoPoint(22.99, 76.63)
+    )
+
+    // भोपाल मार्कर
+    val bhopalMarker = Marker(map)
+    bhopalMarker.position = bhopal
+    bhopalMarker.title = "भोपाल"
+    map.overlays.add(bhopalMarker)
+
+    // इंदौर मार्कर
+    val indoreMarker = Marker(map)
+    indoreMarker.position = indore
+    indoreMarker.title = "इंदौर"
+    map.overlays.add(indoreMarker)
+
+    contentContainer.addView(
+        map,
+        LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            dp(280)
+        )
+    )
+
+    val mapNote = TextView(this).apply {
+        text = "📍 मैप पर शहरों के स्थान देखें। वास्तविक बस मार्ग की लाइन और स्टॉप के लिए सत्यापित रूट डेटा जोड़ा जाएगा।"
+        textSize = 13f
+        setTextColor(darkBlue)
+        setPadding(10, 10, 10, 10)
+    }
+    contentContainer.addView(mapNote, matchWidth())
+
+    // समय सारणी
+    addHeading("🕒 बस की समय-सारणी")
+
+    addTimetableRow(
+        "पहुँचने का समय",
+        "बस स्टॉप",
+        "प्रस्थान समय"
+    )
+
+    addTimetableRow(
+        "—",
+        "भोपाल",
+        "08:00 AM"
+    )
+
+    addTimetableRow(
+        "09:00 AM",
+        "सीहोर",
+        "09:05 AM"
+    )
+
+    addTimetableRow(
+        "12:30 PM",
+        "देवास",
+        "12:35 PM"
+    )
+
+    addTimetableRow(
+        "02:00 PM",
+        "इंदौर",
+        "—"
+    )
 
     val note = TextView(this).apply {
-        text = "नोट: यह अभी नमूना जानकारी है। वास्तविक बस और समय की पुष्टि ऑपरेटर से करें।"
+        text = "नोट: समय-सारणी केवल नमूना है। वास्तविक समय एडमिन द्वारा सत्यापित करके प्रकाशित किया जाएगा।"
         textSize = 13f
         setTextColor(Color.DKGRAY)
         setPadding(12, 15, 12, 15)
@@ -553,13 +614,54 @@ contentContainer.addView(
     contentContainer.addView(note, matchWidth())
 
     val backButton = createButton("← वापस जाएँ", blue)
-
     backButton.setOnClickListener {
         showPage("Home")
     }
-
     contentContainer.addView(backButton, matchWidth())
 }
+
+// समय-सारणी की एक पंक्ति
+private fun addTimetableRow(
+    arrival: String,
+    stop: String,
+    departure: String
+) {
+    val row = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(5, 13, 5, 13)
+        background = roundedBackground(Color.WHITE, 10)
+    }
+
+    fun cell(value: String, weight: Float): TextView {
+        return TextView(this).apply {
+            text = value
+            textSize = 13f
+            gravity = Gravity.CENTER
+            setTextColor(darkBlue)
+            typeface = Typeface.DEFAULT_BOLD
+        }.also {
+            row.addView(
+                it,
+                LinearLayout.LayoutParams(0, -2, weight)
+            )
+        }
+    }
+
+    cell(arrival, 1f)
+    cell(stop, 1.2f)
+    cell(departure, 1f)
+
+    val params = matchWidth()
+    params.setMargins(0, 3, 0, 3)
+    contentContainer.addView(row, params)
+}
+
+// स्क्रीन की ऊँचाई के अनुसार dp
+private fun dp(value: Int): Int {
+    return (value * resources.displayMetrics.density).toInt()
+}
+
 
     private fun addRouteDetail(label: String, value: String) {
         val card = TextView(this).apply {
