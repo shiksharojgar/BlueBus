@@ -180,96 +180,112 @@ class MainActivity : Activity() {
             }
     }
 
-    private fun showDashboard() {
-        val scroll = ScrollView(this)
-        scroll.setBackgroundColor(light)
+    
+private fun showDashboard() {
+    val scroll = ScrollView(this)
+    scroll.setBackgroundColor(Color.rgb(238, 245, 255))
 
-        val main = LinearLayout(this)
-        main.orientation = LinearLayout.VERTICAL
-        main.setPadding(dp(16), dp(18), dp(16), dp(24))
+    val main = LinearLayout(this)
+    main.orientation = LinearLayout.VERTICAL
+    main.setPadding(dp(16), dp(18), dp(16), dp(28))
+    scroll.addView(main)
+    setContentView(scroll)
 
-        scroll.addView(main)
-        setContentView(scroll)
+    val header = LinearLayout(this)
+    header.orientation = LinearLayout.VERTICAL
+    header.gravity = Gravity.CENTER
+    header.setPadding(dp(18), dp(25), dp(18), dp(25))
+    header.background = gradient(
+        Color.rgb(0, 38, 120),
+        Color.rgb(0, 125, 230),
+        24
+    )
 
-        val header = LinearLayout(this)
-        header.orientation = LinearLayout.VERTICAL
-        header.gravity = Gravity.CENTER_VERTICAL
-        header.setPadding(dp(20), dp(24), dp(20), dp(24))
-        header.background = rounded(navy, 20)
+    val title = TextView(this)
+    title.text = "🚌 BlueBus"
+    title.textSize = 32f
+    title.setTextColor(Color.WHITE)
+    title.typeface = Typeface.DEFAULT_BOLD
+    title.gravity = Gravity.CENTER
 
-        val title = TextView(this)
-        title.text = "BlueBus Admin"
-        title.textSize = 27f
-        title.setTextColor(Color.WHITE)
-        title.typeface = Typeface.DEFAULT_BOLD
+    val subtitle = TextView(this)
+    subtitle.text = "ADMIN DASHBOARD"
+    subtitle.textSize = 19f
+    subtitle.setTextColor(Color.YELLOW)
+    subtitle.typeface = Typeface.DEFAULT_BOLD
+    subtitle.gravity = Gravity.CENTER
+    subtitle.setPadding(0, dp(7), 0, dp(5))
 
-        val subtitle = TextView(this)
-        subtitle.text = "बस सेवा प्रबंधन पैनल"
-        subtitle.textSize = 15f
-        subtitle.setTextColor(Color.WHITE)
-        subtitle.setPadding(0, dp(7), 0, 0)
+    val tagline = TextView(this)
+    tagline.text = "सुरक्षित • संगठित • स्मार्ट यात्रा"
+    tagline.textSize = 14f
+    tagline.setTextColor(Color.WHITE)
+    tagline.gravity = Gravity.CENTER
 
-        header.addView(title)
-        header.addView(subtitle)
+    header.addView(title)
+    header.addView(subtitle)
+    header.addView(tagline)
 
-        main.addView(
-            header,
-            LinearLayout.LayoutParams(-1, dp(125))
-        )
+    main.addView(header, LinearLayout.LayoutParams(-1, dp(155)))
 
-        val welcome = TextView(this)
-        welcome.text = "नमस्ते, एडमिन"
-        welcome.textSize = 21f
-        welcome.setTextColor(dark)
-        welcome.typeface = Typeface.DEFAULT_BOLD
-        welcome.setPadding(0, dp(22), 0, dp(5))
-        main.addView(welcome)
+    val welcome = TextView(this)
+    welcome.text = "नमस्ते, एडमिन 👋"
+    welcome.textSize = 23f
+    welcome.setTextColor(navy)
+    welcome.typeface = Typeface.DEFAULT_BOLD
+    welcome.setPadding(0, dp(22), 0, dp(8))
+    main.addView(welcome)
 
-        val logout = Button(this)
-        logout.text = "लॉगआउट"
-        logout.setOnClickListener {
-            auth.signOut()
-            showLogin()
-        }
-        main.addView(logout)
-
-        val info = TextView(this)
-        info.text = "यहाँ से BlueBus की बसें, रूट और समय-सारणी प्रबंधित करें।"
-        info.textSize = 14f
-        info.setTextColor(Color.DKGRAY)
-        main.addView(info)
-
-        addSection(main, "मुख्य प्रबंधन")
-
-        addMenu(main, "🚌  बस प्रबंधन",
-            "बस की जानकारी जोड़ें और अपडेट करें")
-
-        addMenu(main, "👨‍✈️  ऑपरेटर सत्यापन",
-            "ऑपरेटर की जानकारी और दस्तावेज जाँचें")
-
-        addMenu(main, "🗺️  रूट प्रबंधन",
-            "शुरुआती स्थान, अंतिम स्थान और रास्ता जोड़ें")
-
-        addMenu(main, "📍  स्टॉप प्रबंधन",
-            "शहर, गाँव और बस स्टॉप का क्रम तय करें")
-
-        addMenu(main, "🕒  समय-सारणी",
-            "आगमन और प्रस्थान का समय दर्ज करें")
-
-        addMenu(main, "💰  किराया प्रबंधन",
-            "बस का किराया और यात्रा विवरण दर्ज करें")
-
-        addSection(main, "अनुमति और निगरानी")
-
-        addMenu(main, "✅  Pending Approvals",
-            "नई बसों, ऑपरेटरों और रूट की मंजूरी")
-
-        addMenu(main, "📋  प्रकाशित जानकारी",
-            "ऐप में दिखाई जा रही जानकारी देखें")
-
-        addMenu(main, "📊  Audit Log",
-            "एडमिन द्वारा किए गए बदलावों का रिकॉर्ड")
+    val logout = Button(this)
+    logout.text = "लॉगआउट"
+    logout.setTextColor(Color.WHITE)
+    logout.background = rounded(Color.rgb(190, 35, 50), 12)
+    logout.setOnClickListener {
+        auth.signOut()
+        showLogin()
     }
+    main.addView(logout)
+
+    val info = TextView(this)
+    info.text = "BlueBus सेवा का प्रबंधन यहाँ से करें।"
+    info.textSize = 14f
+    info.setTextColor(dark)
+    info.setPadding(0, dp(10), 0, dp(5))
+    main.addView(info)
+
+    addSection(main, "⭐ मुख्य प्रबंधन")
+
+    addMenu(main, "🚌  बस प्रबंधन",
+        "बस की जानकारी जोड़ें और अपडेट करें")
+
+    addMenu(main, "👨‍✈️  ऑपरेटर सत्यापन",
+        "ऑपरेटर की जानकारी और दस्तावेज जाँचें")
+
+    addMenu(main, "🗺️  रूट प्रबंधन",
+        "शुरुआती स्थान, अंतिम स्थान और रास्ता जोड़ें")
+
+    addMenu(main, "📍  स्टॉप प्रबंधन",
+        "शहर, गाँव और बस स्टॉप का क्रम तय करें")
+
+    addMenu(main, "🕒  समय-सारणी",
+        "आगमन और प्रस्थान का समय दर्ज करें")
+
+    addMenu(main, "💰  किराया प्रबंधन",
+        "बस का किराया और यात्रा विवरण दर्ज करें")
+
+    addSection(main, "🛡️ अनुमति और निगरानी")
+
+    addMenu(main, "✅  Pending Approvals",
+        "नई बसों, ऑपरेटरों और रूट की मंजूरी")
+
+    addMenu(main, "📋  प्रकाशित जानकारी",
+        "ऐप में दिखाई जा रही जानकारी देखें")
+
+    addMenu(main, "📊  Audit Log",
+        "एडमिन द्वारा किए गए बदलावों का रिकॉर्ड")
+}
+
+        
 
     private fun addSection(
         parent: LinearLayout,
@@ -284,46 +300,91 @@ class MainActivity : Activity() {
         parent.addView(text)
     }
 
-    private fun addMenu(
-        parent: LinearLayout,
-        heading: String,
-        description: String
-    ) {
-        val card = LinearLayout(this)
-        card.orientation = LinearLayout.VERTICAL
-        card.setPadding(dp(16), dp(15), dp(16), dp(15))
-        card.background = rounded(Color.WHITE, 16)
-        card.isClickable = true
-        card.isFocusable = true
-
-        val title = TextView(this)
-        title.text = heading
-        title.textSize = 17f
-        title.setTextColor(dark)
-        title.typeface = Typeface.DEFAULT_BOLD
-
-        val detail = TextView(this)
-        detail.text = description
-        detail.textSize = 13f
-        detail.setTextColor(Color.DKGRAY)
-        detail.setPadding(0, dp(6), 0, 0)
-
-        card.addView(title)
-        card.addView(detail)
-
-        val params = LinearLayout.LayoutParams(-1, -2)
-        params.setMargins(0, 0, 0, dp(10))
-
-        parent.addView(card, params)
-
-        card.setOnClickListener {
-            Toast.makeText(
-                this,
-                "$heading का प्रबंधन अगले चरण में जुड़ेगा।",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
+    
+private fun addMenu(
+    parent: LinearLayout,
+    heading: String,
+    description: String
+) {
+    val colors = when {
+        heading.contains("बस") ->
+            intArrayOf(Color.rgb(0, 75, 190), Color.rgb(0, 155, 245))
+        heading.contains("ऑपरेटर") ->
+            intArrayOf(Color.rgb(0, 120, 105), Color.rgb(0, 190, 155))
+        heading.contains("रूट") ->
+            intArrayOf(Color.rgb(105, 45, 190), Color.rgb(160, 85, 235))
+        heading.contains("स्टॉप") ->
+            intArrayOf(Color.rgb(205, 90, 0), Color.rgb(250, 155, 35))
+        heading.contains("समय") ->
+            intArrayOf(Color.rgb(20, 95, 160), Color.rgb(50, 165, 220))
+        heading.contains("किराया") ->
+            intArrayOf(Color.rgb(170, 105, 0), Color.rgb(235, 175, 25))
+        heading.contains("Pending") ->
+            intArrayOf(Color.rgb(175, 45, 75), Color.rgb(230, 85, 115))
+        heading.contains("प्रकाशित") ->
+            intArrayOf(Color.rgb(35, 90, 135), Color.rgb(65, 145, 190))
+        else ->
+            intArrayOf(Color.rgb(55, 65, 90), Color.rgb(100, 115, 145))
     }
+
+    val card = LinearLayout(this)
+    card.orientation = LinearLayout.VERTICAL
+    card.gravity = Gravity.CENTER_VERTICAL
+    card.setPadding(dp(19), dp(19), dp(19), dp(19))
+    card.background = gradient(colors[0], colors[1], 18)
+    card.isClickable = true
+    card.isFocusable = true
+    card.elevation = dp(5).toFloat()
+
+    val title = TextView(this)
+    title.text = heading
+    title.textSize = 19f
+    title.setTextColor(Color.WHITE)
+    title.typeface = Typeface.DEFAULT_BOLD
+
+    val detail = TextView(this)
+    detail.text = description
+    detail.textSize = 13f
+    detail.setTextColor(Color.WHITE)
+    detail.setPadding(0, dp(7), 0, 0)
+
+    val arrow = TextView(this)
+    arrow.text = "खोलें  ➜"
+    arrow.textSize = 13f
+    arrow.setTextColor(Color.YELLOW)
+    arrow.typeface = Typeface.DEFAULT_BOLD
+    arrow.setPadding(0, dp(10), 0, 0)
+
+    card.addView(title)
+    card.addView(detail)
+    card.addView(arrow)
+
+    val params = LinearLayout.LayoutParams(-1, -2)
+    params.setMargins(0, 0, 0, dp(13))
+    parent.addView(card, params)
+
+    card.setOnClickListener {
+        Toast.makeText(
+            this,
+            "$heading का प्रबंधन अगले चरण में जुड़ेगा।",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+}
+
+
+private fun gradient(
+    startColor: Int,
+    endColor: Int,
+    radius: Int
+): GradientDrawable {
+    return GradientDrawable(
+        GradientDrawable.Orientation.LEFT_RIGHT,
+        intArrayOf(startColor, endColor)
+    ).apply {
+        cornerRadius = dp(radius).toFloat()
+    }
+}
 
     private fun rounded(
         color: Int,
