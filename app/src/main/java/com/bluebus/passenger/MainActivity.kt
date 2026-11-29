@@ -520,32 +520,122 @@ banner.addView(
         addPopularRoute("इंदौर → उज्जैन")
     }
 
-    // खोज के परिणाम
-    private fun showSearchResults(from: String, to: String) {
-        contentContainer.removeAllViews()
+    
+// खोज के परिणाम
+private fun showSearchResults(from: String, to: String) {
+    contentContainer.removeAllViews()
 
-        addHeading("🚌 बस खोज परिणाम")
+    addHeading("🚌 बस खोज परिणाम")
 
-        val info = TextView(this).apply {
-            text = "$from  →  $to"
-            textSize = 18f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(darkBlue)
-            setPadding(8, 12, 8, 12)
-        }
-
-        contentContainer.addView(info, matchWidth())
-
-        val result = TextView(this).apply {
-            text = "इस रूट की बसों की जानकारी जल्द उपलब्ध होगी।"
-            textSize = 15f
-            setTextColor(Color.DKGRAY)
-            setPadding(15, 20, 15, 20)
-            background = roundedBackground(Color.WHITE, 14)
-        }
-
-        contentContainer.addView(result, matchWidth())
+    val info = TextView(this).apply {
+        text = "$from  →  $to"
+        textSize = 18f
+        typeface = Typeface.DEFAULT_BOLD
+        setTextColor(darkBlue)
+        setPadding(8, 12, 8, 12)
     }
+
+    contentContainer.addView(info, matchWidth())
+
+    val loading = TextView(this).apply {
+        text = "बसों की जानकारी खोजी जा रही है..."
+        textSize = 15f
+        setTextColor(Color.DKGRAY)
+        setPadding(15, 20, 15, 20)
+        background = roundedBackground(Color.WHITE, 14)
+    }
+
+    contentContainer.addView(loading, matchWidth())
+
+    BusRouteRepository.findRoutes(
+        from = from,
+        to = to,
+        onSuccess = { routes ->
+            runOnUiThread {
+                contentContainer.removeAllViews()
+
+                addHeading("🚌 बस खोज परिणाम")
+
+                contentContainer.addView(info, matchWidth())
+
+                if (routes.isEmpty()) {
+                    val empty = TextView(this).apply {
+                        text = "इस रूट पर अभी कोई सत्यापित बस उपलब्ध नहीं है।"
+                        textSize = 15f
+                        setTextColor(Color.DKGRAY)
+                        setPadding(15, 20, 15, 20)
+                        background = roundedBackground(Color.WHITE, 14)
+                    }
+
+                    contentContainer.addView(empty, matchWidth())
+                } else {
+                    routes.forEach { route ->
+
+                        val card = LinearLayout(this).apply {
+                            orientation = LinearLayout.VERTICAL
+                            setPadding(15, 15, 15, 15)
+                            background = roundedBackground(Color.WHITE, 14)
+                            elevation = 3f
+                        }
+
+                        fun addLine(value: String, size: Float = 15f) {
+                            val textView = TextView(this).apply {
+                                text = value
+                                textSize = size
+                                setTextColor(darkBlue)
+                                setPadding(0, 5, 0, 5)
+                            }
+                            card.addView(textView, matchWidth())
+                        }
+
+                        addLine("🚌 ${route.busName}", 19f)
+                        addLine("ऑपरेटर: ${route.operatorName}")
+                        addLine("रूट: ${route.startPoint} → ${route.endPoint}")
+                        addLine("स्टॉप: ${route.stops.joinToString(" → ")}")
+                        addLine("प्रस्थान: ${route.departureTime ?: "जानकारी उपलब्ध नहीं"}")
+                        addLine("पहुँचने का समय: ${route.arrivalTime ?: "जानकारी उपलब्ध नहीं"}")
+                        addLine("किराया: ${route.fare ?: "जानकारी उपलब्ध नहीं"}")
+                        addLine("✓ सत्यापित बस")
+
+                        val params = matchWidth()
+                        params.setMargins(0, 7, 0, 10)
+                        contentContainer.addView(card, params)
+                    }
+                }
+
+                val backButton = createButton("← वापस जाएँ", blue)
+                backButton.setOnClickListener {
+                    showPage("Bus Search")
+                }
+                contentContainer.addView(backButton, matchWidth())
+            }
+        },
+        onError = { error ->
+            runOnUiThread {
+                contentContainer.removeAllViews()
+
+                addHeading("बस खोज परिणाम")
+
+                val errorText = TextView(this).apply {
+                    text = "जानकारी लोड नहीं हो सकी।\n$error"
+                    textSize = 15f
+                    setTextColor(Color.RED)
+                    setPadding(15, 20, 15, 20)
+                    background = roundedBackground(Color.WHITE, 14)
+                }
+
+                contentContainer.addView(errorText, matchWidth())
+
+                val backButton = createButton("← वापस जाएँ", blue)
+                backButton.setOnClickListener {
+                    showPage("Bus Search")
+                }
+                contentContainer.addView(backButton, matchWidth())
+            }
+        }
+    )
+}
+
 
 
 // तीसरी स्क्रीन: Route Page
