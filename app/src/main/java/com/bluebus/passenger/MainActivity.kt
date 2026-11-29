@@ -319,6 +319,7 @@ private fun renderPage(name: String) {
         "Bus Search" -> createSearchPage()
         "View Route" -> createRoutePage()
         "Bus Stop" -> createBusStopPage()
+        "City Photos" -> createCityPhotosPage()
         else -> showInfoPage(
             name,
             "इस पेज की जानकारी जल्द उपलब्ध होगी।"
@@ -380,6 +381,13 @@ banner.addView(
             "Bus Search", "View Route",
             Color.rgb(220, 215, 255),
             Color.rgb(255, 215, 225)
+        )
+
+        addTileRow(
+            "🌆\nशहर और पर्यटन", "💺\nबस सुविधाएँ",
+            "City Photos", "Facilities",
+            Color.rgb(205, 240, 235),
+            Color.rgb(255, 230, 205)
         )
 
         addHeading("लोकप्रिय रूट")
@@ -787,6 +795,25 @@ private fun createBusStopPage() {
     addPhotoGallery(
         "bus_stop",
         "📍 बस स्टॉप और बस स्टैंड की फोटो"
+    )
+}
+
+private fun createCityPhotosPage() {
+    addHeading("🌆 शहर और पर्यटन स्थल")
+
+    val info = TextView(this).apply {
+        text = "शहरों, गाँवों और पर्यटन स्थलों की फोटो देखें।"
+        textSize = 15f
+        setTextColor(darkBlue)
+        setPadding(12, 12, 12, 12)
+        background = roundedBackground(Color.WHITE, 12)
+    }
+
+    contentContainer.addView(info, matchWidth())
+
+    addPhotoGallery(
+        "city",
+        "🌄 शहर और पर्यटन स्थल की फोटो"
     )
 }
 
