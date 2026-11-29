@@ -356,6 +356,7 @@ banner.addView(
 
         banner.addView(slogan)
         contentContainer.addView(banner, matchWidth())
+        addPhotoGallery("home", "🏠 होम पेज की फोटो")
 
         addHeading("बस सेवाएँ")
 
