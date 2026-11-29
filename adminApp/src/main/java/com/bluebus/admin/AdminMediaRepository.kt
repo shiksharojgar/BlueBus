@@ -259,6 +259,50 @@ object AdminMediaRepository {
             .addOnFailureListener { done(false) }
     }
 
+    // फोटो डिलीट होने पर कितने bytes खाली हुए, उसकी जानकारी
+    fun deleteMediaWithReport(
+        mediaId: String,
+        done: (Boolean, Long) -> Unit
+    ) {
+        val mediaRef = db.collection(COLLECTION).document(mediaId)
+
+        mediaRef.get()
+            .addOnSuccessListener { document ->
+                val freedBytes = document.getLong("size") ?: 0L
+
+                deleteMedia(mediaId) { success ->
+                    done(success, if (success) freedBytes else 0L)
+                }
+            }
+            .addOnFailureListener {
+                done(false, 0L)
+            }
+    }
+
+    // सभी BlueBus फोटो का कुल उपयोग
+    fun loadStorageUsage(
+        done: (Long, Int, String?) -> Unit
+    ) {
+        db.collection(COLLECTION)
+            .get()
+            .addOnSuccessListener { snapshot ->
+                var totalBytes = 0L
+
+                snapshot.documents.forEach { document ->
+                    totalBytes += document.getLong("size") ?: 0L
+                }
+
+                done(totalBytes, snapshot.size(), null)
+            }
+            .addOnFailureListener { error ->
+                done(
+                    0L,
+                    0,
+                    error.localizedMessage ?: "स्टोरेज जानकारी नहीं मिली।"
+                )
+            }
+    }
+
     fun getMediaId(mediaUrl: String): String {
         return mediaUrl.removePrefix("firestore-media://")
     }
