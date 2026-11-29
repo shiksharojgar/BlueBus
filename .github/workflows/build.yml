@@ -26,11 +26,19 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
-        run: gradle --no-daemon assembleDebug
+      - name: Build Passenger and Admin APKs
+        run: gradle --no-daemon :app:assembleDebug :adminApp:assembleDebug
 
-      - name: Upload APK
+      - name: Upload Passenger APK
         uses: actions/upload-artifact@v4
         with:
-          name: BlueBus-debug-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: BlueBus-Passenger-APK
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Admin APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: BlueBus-Admin-APK
+          path: adminApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
