@@ -1,0 +1,68 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Bus body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M27,25 Q27,19 34,19 L74,19 Q81,19 81,25 L81,73 Q81,80 74,80 L34,80 Q27,80 27,73 Z"/>
+
+    <!-- Front windshield -->
+    <path
+        android:fillColor="#123B68"
+        android:pathData="M34,27 L74,27 L74,46 L34,46 Z"/>
+
+    <!-- Windshield divider -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52,27 L56,27 L56,46 L52,46 Z"/>
+
+    <!-- Front grill -->
+    <path
+        android:fillColor="#0B2850"
+        android:pathData="M40,53 L68,53 L68,58 L40,58 Z"/>
+
+    <path
+        android:fillColor="#D9E7F5"
+        android:pathData="M42,62 L66,62 L66,66 L42,66 Z"/>
+
+    <!-- Headlights -->
+    <path
+        android:fillColor="#FFC857"
+        android:pathData="M32,53 L39,53 L39,60 L32,60 Z"/>
+
+    <path
+        android:fillColor="#FFC857"
+        android:pathData="M69,53 L76,53 L76,60 L69,60 Z"/>
+
+    <!-- Wheels -->
+    <path
+        android:fillColor="#14243A"
+        android:pathData="M29,73 L40,73 L40,84 L29,84 Z"/>
+
+    <path
+        android:fillColor="#14243A"
+        android:pathData="M68,73 L79,73 L79,84 L68,84 Z"/>
+
+    <!-- Golden admin badge -->
+    <path
+        android:fillColor="#FFC857"
+        android:pathData="M79,66 L91,71 L90,83 Q87,91 79,96 Q71,91 68,83 L67,71 Z"/>
+
+    <!-- Check mark -->
+    <path
+        android:fillColor="#0B2850"
+        android:pathData="M75,80 L78,77 L81,81 L87,74 L90,77 L81,87 Z"/>
+
+    <!-- Roof lights -->
+    <path
+        android:fillColor="#FFC857"
+        android:pathData="M39,13 L48,13 L48,18 L39,18 Z"/>
+
+    <path
+        android:fillColor="#FFC857"
+        android:pathData="M60,13 L69,13 L69,18 L60,18 Z"/>
+
+</vector>
