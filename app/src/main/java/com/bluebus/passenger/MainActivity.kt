@@ -38,6 +38,10 @@ class MainActivity : Activity() {
 
     private val bottomItems = mutableMapOf<String, TextView>()
     private var routeMap: MapView? = null
+    
+private var currentPage: String? = null
+private val pageHistory = mutableListOf<String>()
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -80,6 +84,19 @@ class MainActivity : Activity() {
             }
         }, 2500)
     }
+
+    
+override fun onBackPressed() {
+    if (pageHistory.isNotEmpty()) {
+        val previousPage = pageHistory.removeAt(
+            pageHistory.lastIndex
+        )
+        currentPage = previousPage
+        renderPage(previousPage)
+    } else {
+        super.onBackPressed()
+    }
+}
 
     // पहली स्क्रीन
     private fun createSplashScreen(): ImageView {
@@ -273,30 +290,41 @@ class MainActivity : Activity() {
     }
 
     // पेज बदलना
-    private fun showPage(name: String) {
-        contentContainer.removeAllViews()
-        scrollView.scrollTo(0, 0)
-
-        setActiveBottom(
-            when (name) {
-                "Home" -> "Home"
-                "Bus Search" -> "Bus Search"
-                "Notifications" -> "Notifications"
-                "Profile" -> "Profile"
-                else -> ""
-            }
-        )
-
-        when (name) {
-            "Home" -> createHomePage()
-            "Bus Search" -> createSearchPage()
-            "View Route" -> createRoutePage()
-            else -> showInfoPage(
-                name,
-                "इस पेज की जानकारी जल्द उपलब्ध होगी।"
-            )
-        }
+    
+private fun showPage(name: String) {
+    if (currentPage != null && currentPage != name) {
+        pageHistory.add(currentPage!!)
     }
+
+    currentPage = name
+    renderPage(name)
+}
+
+private fun renderPage(name: String) {
+    contentContainer.removeAllViews()
+    scrollView.scrollTo(0, 0)
+
+    setActiveBottom(
+        when (name) {
+            "Home" -> "Home"
+            "Bus Search" -> "Bus Search"
+            "Notifications" -> "Notifications"
+            "Profile" -> "Profile"
+            else -> ""
+        }
+    )
+
+    when (name) {
+        "Home" -> createHomePage()
+        "Bus Search" -> createSearchPage()
+        "View Route" -> createRoutePage()
+        else -> showInfoPage(
+            name,
+            "इस पेज की जानकारी जल्द उपलब्ध होगी।"
+        )
+    }
+}
+
 
     // दूसरी स्क्रीन: Home
     private fun createHomePage() {
