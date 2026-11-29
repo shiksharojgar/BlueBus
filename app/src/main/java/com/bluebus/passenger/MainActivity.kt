@@ -396,6 +396,7 @@ banner.addView(
         addPopularRoute("भोपाल → उज्जैन")
 
         addHeading("⭐ प्रायोजित बसें")
+        addPhotoGallery("sponsored", "⭐ प्रायोजित बसों की फोटो")
 
         sponsoredContainer = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
